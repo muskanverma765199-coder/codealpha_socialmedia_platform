@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Pixora — Welcome</title>
+  <meta name="description" content="Share your life in frames. Pixora is a modern social media experience.">
+  <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📸</text></svg>">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+</head>
+<body>
+
+  <div id="app-shell">
+    <div class="auth-container page-fade-in" id="auth-screen">
+      
+      <!-- Login Card -->
+      <div class="auth-card" id="login-card">
+        <h1 class="auth-logo">Pixora</h1>
+        <form id="login-form" style="width: 100%;">
+          <div class="form-group">
+            <input type="text" id="login-id" class="form-input" placeholder="Username or email" required autocomplete="username">
+          </div>
+          <div class="form-group">
+            <input type="password" id="login-pass" class="form-input" placeholder="Password" required autocomplete="current-password">
+          </div>
+          <button type="submit" class="btn-primary" id="login-btn">
+            <span>Log In</span>
+          </button>
+        </form>
+        
+        <div class="auth-divider">
+          <span>or</span>
+        </div>
+        
+        <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px;">
+          Demo Login:
+        </div>
+        <div style="font-size: 12px; color: var(--text-tertiary); text-align: center; margin-bottom: 12px; line-height: 1.4;">
+          Create any account to start testing! Follows, likes, and stories work in real-time.
+        </div>
+      </div>
+
+      <!-- Register Card (Hidden by default) -->
+      <div class="auth-card" id="register-card" style="display: none;">
+        <h1 class="auth-logo">Pixora</h1>
+        <form id="register-form" style="width: 100%;">
+          <div class="form-group">
+            <input type="email" id="reg-email" class="form-input" placeholder="Email address" required autocomplete="email">
+          </div>
+          <div class="form-group">
+            <input type="text" id="reg-fullname" class="form-input" placeholder="Full name" autocomplete="name">
+          </div>
+          <div class="form-group">
+            <input type="text" id="reg-username" class="form-input" placeholder="Username" required autocomplete="username">
+          </div>
+          <div class="form-group">
+            <input type="password" id="reg-pass" class="form-input" placeholder="Password" required autocomplete="new-password">
+          </div>
+          <button type="submit" class="btn-primary" id="register-btn">
+            <span>Sign Up</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Auth Screen Switcher -->
+      <div class="auth-switch-card">
+        <span id="auth-switch-text">Don't have an account?</span>
+        <a href="#" class="auth-switch-link" id="auth-switch-btn">Sign up</a>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Client Auth Logic -->
+  <script type="module">
+    import { api } from './assets/js/api.js';
+    import { state } from './assets/js/state.js';
+
+    // Toggle dark/light theme on start based on preference
+    const savedTheme = localStorage.getItem('pixora-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+
+    const loginCard = document.getElementById('login-card');
+    const registerCard = document.getElementById('register-card');
+    const authSwitchText = document.getElementById('auth-switch-text');
+    const authSwitchBtn = document.getElementById('auth-switch-btn');
+    
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    const toastContainer = document.getElementById('toast-container');
+
+    // Show Toast notification helper
+    function showToast(message, type = 'error') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.innerHTML = `
+        <span>${message}</span>
+        <span class="toast-close">&times;</span>
+      `;
+      toastContainer.appendChild(toast);
+      
+      toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
+      setTimeout(() => toast.remove(), 4000);
+    }
+
+    // Switch between Login and Signup modes
+    authSwitchBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (loginCard.style.display === 'none') {
+        loginCard.style.display = 'flex';
+        registerCard.style.display = 'none';
+        authSwitchText.textContent = "Don't have an account?";
+        authSwitchBtn.textContent = 'Sign up';
+      } else {
+        loginCard.style.display = 'none';
+        registerCard.style.display = 'flex';
+        authSwitchText.textContent = 'Have an account?';
+        authSwitchBtn.textContent = 'Log in';
+      }
+    });
+
+    // Check if token exists
+    const token = localStorage.getItem('pixora_token');
+    if (token) {
+      window.location.href = 'app.html';
+    }
+
+    // Handle Login submission
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const identifier = document.getElementById('login-id').value.trim();
+      const password = document.getElementById('login-pass').value;
+
+      try {
+        const data = await api.post('/auth/login', { identifier, password });
+        localStorage.setItem('pixora_token', data.token);
+        localStorage.setItem('pixora_user', JSON.stringify(data.user));
+        state.setUser(data.user);
+        window.location.href = 'app.html';
+      } catch (err) {
+        showToast(err.message || 'Login failed. Please check credentials.');
+      }
+    });
+
+    // Handle Registration submission
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('reg-email').value.trim();
+      const fullName = document.getElementById('reg-fullname').value.trim();
+      const username = document.getElementById('reg-username').value.trim().toLowerCase();
+      const password = document.getElementById('reg-pass').value;
+
+      if (username.length < 3) {
+        showToast('Username must be at least 3 characters long');
+        return;
+      }
+
+      try {
+        const data = await api.post('/auth/register', { email, fullName, username, password });
+        localStorage.setItem('pixora_token', data.token);
+        localStorage.setItem('pixora_user', JSON.stringify(data.user));
+        state.setUser(data.user);
+        showToast('Welcome to Pixora!', 'success');
+        setTimeout(() => {
+          window.location.href = 'app.html';
+        }, 1000);
+      } catch (err) {
+        showToast(err.message || 'Registration failed.');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Pixora</title>
+  <meta name="description" content="Pixora Social Media Web App">
+  <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📸</text></svg>">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <!-- Cropper.js for Client-Side Crop Preview -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+  <!-- Socket.io client -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+</head>
+<body>
+
+  <div id="app-shell">
+    
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="logo" id="header-logo-btn" style="cursor: pointer;">
+        <span>Pixora</span>
+      </div>
+      <div class="header-actions">
+        <!-- Theme toggle button -->
+        <div class="icon-btn" id="theme-toggle-btn" title="Toggle theme">
+          <svg id="theme-sun-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" style="display: none;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+          </svg>
+          <svg id="theme-moon-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+          </svg>
+        </div>
+        <!-- Logout button -->
+        <div class="icon-btn" id="logout-btn" title="Log Out">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 9V5.25A2.25 2.25 0 0 1 10.5 3h6a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21h-6a2.25 2.25 0 0 1-2.25-2.25V15M12 9l3 3m0 0-3 3m3-3H2.25" />
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Viewport Area -->
+    <main class="app-main" id="main-content-frame"></main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <div class="nav-item active" data-path="/" id="nav-home">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+        </svg>
+      </div>
+      <div class="nav-item" data-path="/explore" id="nav-explore">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.637 10.637Z" />
+        </svg>
+      </div>
+      <div class="nav-item" data-path="/upload" id="nav-upload">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+      </div>
+      <div class="nav-item" data-path="/notifications" id="nav-notifications">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
+        </svg>
+        <span class="nav-badge" id="notification-badge" style="display: none;">0</span>
+      </div>
+      <div class="nav-item" data-path="/profile" id="nav-profile">
+        <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150" alt="profile" class="nav-avatar" id="nav-user-avatar">
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- Comments Bottom Drawer -->
+  <div class="drawer-overlay" id="comments-drawer">
+    <div class="drawer-content">
+      <div class="drawer-handle" id="comments-drawer-close"></div>
+      <div class="modal-header">
+        <span class="modal-title">Comments</span>
+      </div>
+      <div class="comments-list" id="comments-list-container"></div>
+      <div class="comment-input-area">
+        <input type="text" class="comment-input" id="new-comment-input" placeholder="Add a comment...">
+        <button class="comment-post-btn" id="submit-comment-btn" disabled>Post</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Story Viewer Fullscreen Modal Overlay -->
+  <div class="story-view-overlay" id="story-viewer-modal">
+    <div class="story-view-container">
+      
+      <!-- Progress trackers -->
+      <div class="story-progress-bars" id="story-progress-bars-container"></div>
+      
+      <div class="story-view-header">
+        <div class="story-view-author">
+          <img src="" alt="" class="story-view-author-avatar" id="story-view-avatar">
+          <span class="story-view-username" id="story-view-username"></span>
+          <span class="story-view-time" id="story-view-time"></span>
+        </div>
+        <span class="story-view-close" id="story-view-close-btn">&times;</span>
+      </div>
+
+      <!-- Navigation Arrows -->
+      <div class="story-nav-btn prev" id="story-prev-btn">&lt;</div>
+      <div class="story-nav-btn next" id="story-next-btn">&gt;</div>
+
+      <!-- Content media -->
+      <div class="story-view-content" id="story-media-view-port"></div>
+
+      <div class="story-view-footer">
+        <p class="story-caption" id="story-caption-text"></p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Users list Modal (Followers / Following list) -->
+  <div class="modal-overlay" id="user-list-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span class="modal-title" id="user-list-title">Users</span>
+        <span class="icon-btn" id="user-list-close-btn">&times;</span>
+      </div>
+      <div style="padding: 8px 0; overflow-y: auto; max-height: 400px;" id="user-list-items-container"></div>
+    </div>
+  </div>
+
+  <!-- Toast Toast Snackbar alerts -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Application Entry script -->
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
